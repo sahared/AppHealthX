@@ -1,0 +1,43 @@
+# Node modules
+webapp/node_modules/
+webapp/build/
+webapp/dist/
+webapp/.env
+webapp/.env.local
+
+# Terraform
+infrastructure/**/.terraform/
+infrastructure/**/*.tfstate
+infrastructure/**/*.tfstate.backup
+infrastructure/**/.terraform.lock.hcl
+infrastructure/**/*.tfvars
+infrastructure/**/terraform.tfvars
+
+# Packer
+infrastructure/**/packer_cache/
+infrastructure/**/*.box
+
+# Logs
+*.log
+webapp/logs/
+infrastructure/logs/
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+*.swp
+*.swo
+*~
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# Sensitive files
+*.pem
+*.key
+credentials.json
