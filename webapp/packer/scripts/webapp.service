@@ -1,0 +1,17 @@
+[Unit]
+Description=Web Application
+After=network.target
+
+[Service]
+Type=simple
+User=csye6225
+Group=csye6225
+WorkingDirectory=/opt/webapp
+ExecStart=/usr/bin/node /opt/webapp/server.js
+EnvironmentFile=/opt/webapp/.env
+Restart=always
+Environment=NODE_ENV=production
+Environment=PORT=8080
+
+[Install]
+WantedBy=multi-user.target
