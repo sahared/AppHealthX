@@ -1,0 +1,45 @@
+name: Packer Validation
+
+on:
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Setup Packer
+        uses: hashicorp/setup-packer@main
+        with:
+          version: "1.9.0"
+
+      - name: Initialize Packer
+        run: packer init ./packer/
+
+      - name: List directory structure
+        run: find ./packer -type f | sort
+
+      - name: Packer Format Check
+        run: packer fmt -check -diff ./packer/
+
+      - name: Create dummy app.zip for validation
+        run: |
+          # Create dummy app.zip directly in the location Packer expects
+          mkdir -p $(dirname ./packer/../app.zip)
+          touch ./app.zip
+
+          # Create GCP credentials file
+          echo '{"type":"service_account"}' > ./gcp-credentials.json
+
+      - name: Packer Validate
+        run: |
+          cd ./packer && packer validate -var "aws_access_key=dummy" -var "aws_secret_key=dummy" -var "gcp_project_id=dummy" -var "gcp_credentials_json=../gcp-credentials.json" -var "db_password=dummy" .
+
+      - name: Check Format Results
+        if: steps.fmt.outcome == 'failure'
+        run: |
+          echo "Packer format check failed. Please run 'packer fmt' to fix formatting issues."
+          exit 1

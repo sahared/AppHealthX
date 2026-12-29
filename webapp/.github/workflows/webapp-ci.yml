@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:latest
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: health_check_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install Sequelize CLI
+        run: npm install -g sequelize-cli
+
+      - name: Verify PostgreSQL service
+        run: |
+          echo "Waiting for PostgreSQL to be ready..."
+          for i in {1..10}; do
+            if pg_isready -h localhost -p 5432 -U postgres -d health_check_db_test; then
+              echo "PostgreSQL is ready!"
+              break
+            else
+              echo "PostgreSQL is not ready yet. Retrying in 5 seconds..."
+              sleep 5
+            fi
+          done
+
+      - name: Run database migrations
+        env:
+          NODE_ENV: test
+          DB_USER: postgres
+          DB_PASSWORD: postgres
+          DB_NAME: health_check_db
+          DB_HOST: localhost
+          DB_PORT: 5432
+        run: |
+          npx sequelize db:migrate --env test || { echo "Database migration failed"; exit 1; }
+
+      - name: Run tests
+        env:
+          NODE_ENV: test
+          DB_USER: postgres
+          DB_PASSWORD: postgres
+          DB_NAME: health_check_db
+          DB_HOST: localhost
+          DB_PORT: 5432
+        run: |
+          npx mocha --exit
